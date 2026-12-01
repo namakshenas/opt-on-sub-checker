@@ -13,7 +13,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          URL="https://optimization-online.org/test-does-not-exist/"
+          URL="https://optimization-online.org/new-submissions-halted/"
 
           out=$(curl -sL -m 30 -o page.html -w '%{http_code} %{url_effective}' "$URL") || {
             echo "curl failed, skipping this run"

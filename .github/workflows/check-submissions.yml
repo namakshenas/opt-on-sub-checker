@@ -1,0 +1,33 @@
+name: Check Optimization Online submissions
+
+on:
+  schedule:
+    - cron: "0 * * * *"   # every hour
+  workflow_dispatch:       # lets you run it manually to test
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether submissions reopened
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          URL="https://optimization-online.org/wp-admin/post-new.php"
+
+          final=$(curl -sL -o /dev/null -m 30 -w '%{url_effective}' "$URL") || {
+            echo "curl failed, skipping this run"
+            exit 0
+          }
+          echo "Final URL: $final"
+
+          if [[ "$final" == *"new-submissions-halted"* ]]; then
+            echo "Still halted."
+          else
+            curl -s \
+              -H "Title: Optimization Online submissions" \
+              -H "Priority: high" \
+              -H "Tags: tada" \
+              -d "No longer redirecting to the halted page. Final URL: $final" \
+              "https://ntfy.sh/$NTFY_TOPIC"
+          fi

@@ -1,0 +1,39 @@
+name: Daily check
+
+on:
+  schedule:
+    - cron: "17 15 * * *"   # every day at 15:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write           # lets the workflow push its result
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the halt page
+        run: |
+          URL="https://optimization-online.org/new-submissions-halted/"
+          page=$(mktemp)
+          code=$(curl -sL -m 30 -o "$page" -w '%{http_code}' "$URL") || code="failed"
+
+          if [[ "$code" != 200 ]]; then
+            notice="unknown"
+          elif grep -qi "New Submissions Halted" "$page"; then
+            notice="shown"
+          else
+            notice="not shown"
+          fi
+
+          echo "$(date -u +'%Y-%m-%d %H:%M UTC') | HTTP $code | halt notice: $notice" | tee -a check-log.txt
+
+      - name: Commit and push the result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add check-log.txt
+          git commit -m "Update daily check log"
+          git push
